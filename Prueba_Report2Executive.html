@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Interactivo - Informe Q1</title>
+    <style>
+        :root {
+            --color-primary: #002D5D; /* Veolia Dark Blue */
+            --color-accent: #00B5E2;  /* Veolia Cyan */
+            --color-background: #f4f7fa;
+            --color-surface: #ffffff;
+            --color-text-primary: #333333;
+            --color-text-secondary: #666666;
+            --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --border-radius: 8px;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            margin: 0;
+            font-family: var(--font-family);
+            background-color: var(--color-background);
+            color: var(--color-text-primary);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 260px;
+            background-color: var(--color-primary);
+            color: white;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .sidebar-header {
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .sidebar-title {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin: 0;
+        }
+
+        .sidebar-subtitle {
+            font-size: 0.9em;
+            opacity: 0.8;
+            margin-top: 5px;
+        }
+
+        .nav {
+            list-style: none;
+            padding: 0;
+            margin-top: 30px;
+        }
+
+        .nav-item {
+            padding: 15px 10px;
+            margin: 5px 0;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            transition: background-color 0.2s ease, padding-left 0.2s ease;
+            font-size: 1.05em;
+        }
+
+        .nav-item:hover {
+            background-color: rgba(0, 181, 226, 0.2);
+        }
+
+        .nav-item.active {
+            background-color: var(--color-accent);
+            font-weight: bold;
+            color: var(--color-primary);
+            padding-left: 20px;
+        }
+
+        .main-content {
+            flex-grow: 1;
+            padding: 30px;
+            overflow-y: auto;
+        }
+
+        .page-header {
+            margin-bottom: 30px;
+        }
+
+        .page-title {
+            font-size: 2em;
+            font-weight: 700;
+            color: var(--color-primary);
+            margin: 0;
+        }
+        
+        .page-section {
+            display: none;
+        }
+
+        .page-section.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+        }
+
+        .card {
+            background-color: var(--color-surface);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .card.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .card-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: var(--color-primary);
+            margin: 0 0 15px 0;
+            border-bottom: 2px solid var(--color-accent);
+            padding-bottom: 10px;
+        }
+
+        .kpi-card-value {
+            font-size: 2.5em;
+            font-weight: 700;
+            color: var(--color-primary);
+            margin: 10px 0;
+        }
+
+        .kpi-card-label {
+            font-size: 1em;
+            color: var(--color-text-secondary);
+            margin: 0;
+        }
+        
+        .executive-summary-item {
+            margin-bottom: 25px;
+        }
+        
+        .executive-summary-item h4 {
+            font-size: 1.1em;
+            color: var(--color-accent);
+            margin: 0 0 8px 0;
+            font-weight: 600;
+        }
+
+        .executive-summary-item p {
+            font-size: 1em;
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        .content-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .content-list li {
+            padding: 12px 0;
+            border-bottom: 1px solid var(--color-background);
+            font-size: 1.05em;
+        }
+        
+        .content-list li strong {
+            color: var(--color-primary);
+        }
+
+        .content-list li:last-child {
+            border-bottom: none;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid var(--color-background);
+        }
+
+        th {
+            background-color: #eef2f5;
+            color: var(--color-primary);
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background-color: #f9f9f9;
+        }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h1 class="sidebar-title">Informe de Proyecto</h1>
+            <p class="sidebar-subtitle">Resultados Q1</p>
+        </div>
+        <ul class="nav" id="sidebar-nav">
+            <li class="nav-item active" data-target="resumen">Resumen Ejecutivo</li>
+            <li class="nav-item" data-target="kpis">KPIs del Trimestre</li>
+            <li class="nav-item" data-target="analisis">Análisis y Recomendaciones</li>
+            <li class="nav-item" data-target="supuestos">Supuestos y Vacíos</li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        <div id="resumen" class="page-section active">
+            <header class="page-header">
+                <h2 class="page-title">Resumen Ejecutivo</h2>
+            </header>
+            <div class="card-grid">
+                <div class="card full-width">
+                    <div class="executive-summary-item">
+                        <h4>QUÉ ESTÁ PASANDO (Situación)</h4>
+                        <p>El proyecto ha concluido el primer trimestre con un rendimiento general positivo, completando con éxito 5 proyectos y alcanzando una alta satisfacción del cliente del 92%.</p>
+                    </div>
+                    <div class="executive-summary-item">
+                        <h4>QUÉ IMPORTA (Impacto)</h4>
+                        <p>Se generaron 120.000 € en ingresos, resultando en un beneficio de 40.000 €. Estos resultados validan la estrategia comercial y de ejecución actual.</p>
+                    </div>
+                    <div class="executive-summary-item">
+                        <h4>QUÉ RECOMENDAMOS (Acciones)</h4>
+                        <p>Continuar con la estrategia actual, pero iniciar una revisión para optimizar costes. El objetivo es mejorar la eficiencia operativa y maximizar el margen de beneficio en los próximos trimestres.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="kpis" class="page-section">
+            <header class="page-header">
+                <h2 class="page-title">Indicadores Clave de Rendimiento (KPIs) - Q1</h2>
+            </header>
+            <div class="card-grid">
+                <div class="card">
+                    <p class="kpi-card-label">Ingresos (Revenue)</p>
+                    <p class="kpi-card-value">120.000 €</p>
+                </div>
+                <div class="card">
+                    <p class="kpi-card-label">Costes (Costs)</p>
+                    <p class="kpi-card-value">80.000 €</p>
+                </div>
+                <div class="card">
+                    <p class="kpi-card-label">Beneficio (Profit)</p>
+                    <p class="kpi-card-value">40.000 €</p>
+                </div>
+                <div class="card">
+                    <p class="kpi-card-label">Proyectos Completados</p>
+                    <p class="kpi-card-value">5</p>
+                </div>
+                <div class="card">
+                    <p class="kpi-card-label">Satisfacción del Cliente</p>
+                    <p class="kpi-card-value">92%</p>
+                </div>
+            </div>
+            <div class="card full-width" style="margin-top: 25px;">
+                 <h3 class="card-title">Datos en Tabla</h3>
+                 <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>KPI</th>
+                                <th>Valor</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Ingresos (Revenue)</td>
+                                <td>120.000 €</td>
+                            </tr>
+                            <tr>
+                                <td>Costes (Costs)</td>
+                                <td>80.000 €</td>
+                            </tr>
+                            <tr>
+                                <td>Beneficio (Profit)</td>
+                                <td>40.000 €</td>
+                            </tr>
+                            <tr>
+                                <td>Proyectos completados</td>
+                                <td>5</td>
+                            </tr>
+                            <tr>
+                                <td>Satisfacción cliente</td>
+                                <td>92%</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                 </div>
+            </div>
+        </div>
+
+        <div id="analisis" class="page-section">
+            <header class="page-header">
+                <h2 class="page-title">Análisis y Recomendaciones</h2>
+            </header>
+            <div class="card-grid">
+                 <div class="card full-width">
+                    <h3 class="card-title">Hallazgos Clave</h3>
+                    <ul class="content-list">
+                        <li><strong>Rendimiento General:</strong> El trimestre muestra un rendimiento marcadamente positivo, cumpliendo los objetivos financieros y de ejecución.</li>
+                        <li><strong>Área de Mejora Identificada:</strong> A pesar del éxito, existe un margen de mejora en la eficiencia operativa que podría incrementar los beneficios.</li>
+                    </ul>
+                </div>
+                <div class="card full-width">
+                    <h3 class="card-title">Recomendaciones y Próximos Pasos</h3>
+                    <ul class="content-list">
+                        <li><strong>Mantener Estrategia:</strong> Se recomienda continuar con la estrategia comercial y de proyecto actual dado su éxito demostrado.</li>
+                        <li><strong>Optimizar Costes:</strong> Iniciar un análisis detallado de la estructura de costes para identificar oportunidades de optimización sin impactar la calidad ni la satisfacción del cliente.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div id="supuestos" class="page-section">
+            <header class="page-header">
+                <h2 class="page-title">Supuestos y Vacíos de Información</h2>
+            </header>
+            <div class="card full-width">
+                <h3 class="card-title">Notas sobre los Datos</h3>
+                <ul class="content-list">
+                    <li>El informe original presenta datos agregados para el primer trimestre. <strong>No se dispone de un desglose mensual</strong> para analizar tendencias o estacionalidad.</li>
+                    <li>La métrica de "Costes" no está detallada. Para una optimización efectiva, sería necesario un <strong>desglose por categorías</strong> (personal, materiales, operativos, etc.).</li>
+                    <li>Las recomendaciones se basan en la información de alto nivel disponible. Un análisis más profundo requeriría acceso a los datos subyacentes.</li>
+                    <li>No se proporcionan datos de trimestres anteriores para realizar una <strong>comparativa de evolución (QoQ o YoY)</strong>.</li>
+                </ul>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const navItems = document.querySelectorAll('.nav-item');
+            const sections = document.querySelectorAll('.page-section');
+
+            function switchTab(targetId) {
+                // Update active state in nav
+                navItems.forEach(item => {
+                    if (item.dataset.target === targetId) {
+                        item.classList.add('active');
+                    } else {
+                        item.classList.remove('active');
+                    }
+                });
+
+                // Show/hide sections
+                sections.forEach(section => {
+                    if (section.id === targetId) {
+                        section.classList.add('active');
+                    } else {
+                        section.classList.remove('active');
+                    }
+                });
+            }
+
+            // Add click event listeners to nav items
+            navItems.forEach(item => {
+                item.addEventListener('click', () => {
+                    const targetId = item.dataset.target;
+                    switchTab(targetId);
+                });
+            });
+
+            // Initially, 'resumen' is active, no need to do anything else on load.
+        });
+    </script>
+
+</body>
+</html>
